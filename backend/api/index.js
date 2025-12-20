@@ -19,7 +19,22 @@ const getApp = async () => {
 
 const allowCors = (fn) => async (req, res) => {
   res.setHeader('Access-Control-Allow-Credentials', true);
-  res.setHeader('Access-Control-Allow-Origin', 'https://gleepackv2front.vercel.app');
+  
+  const origin = req.headers.origin;
+  const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    'http://localhost:5173',
+    'https://gleepackv2front.vercel.app'
+  ];
+  
+  // Check if origin matches allowed list OR is a vercel preview URL
+  if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app'))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  } else {
+    // Fallback for tools / direct access - though typically empty origin is fine
+    res.setHeader('Access-Control-Allow-Origin', 'https://gleepackv2front.vercel.app');
+  }
+
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader(
     'Access-Control-Allow-Headers',
