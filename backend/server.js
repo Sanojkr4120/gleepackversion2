@@ -27,44 +27,38 @@ const app = express();
 app.set("trust proxy", 1); // Trust first proxy (Vercel Load Balancer)
 const httpServer = createServer(app);
 
-// Socket.io removed for compatibility with Vercel Serverless Functions
-// Vercel apps are stateless/serverless, so persistent socket connections using the default setup do not work.
-// Use a third-party service like Pusher, Ably, or Supabase Realtime for WebSockets on Vercel.
-
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
 
-// Security & Performance Middleware
-app.use(helmet());
-app.use(compression()); // Compress all responses
-
-// CORS Configuration
+// CORS Configuration - MUST BE FIRST
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
-    
-    // Check against allowed domains
     const allowedOrigins = [
       process.env.FRONTEND_URL,
       "http://localhost:5173",
-      "https://gleepackv2front.vercel.app" // Explicitly allow the frontend domain
+      "https://gleepackv2front.vercel.app"
     ];
     
-    // Allow any Vercel preview deployment
-    if (origin.endsWith('.vercel.app') || allowedOrigins.includes(origin)) {
+    // Allow requests with no origin (mobile apps, curl) OR matches allowed list OR any vercel preview
+    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
       callback(null, true);
     } else {
-      console.log('Blocked by CORS:', origin); // Log blocked origins for debugging
+      console.log('Blocked by CORS:', origin);
       callback(new Error('Not allowed by CORS'));
     }
   },
   credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"]
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "X-Access-Token"]
 };
 
+// Apply CORS before ANYTHING else
 app.use(cors(corsOptions));
+app.options('*', cors(corsOptions)); // Enable pre-flight for all routes
+
+// Security & Performance Middleware
+app.use(helmet());
+app.use(compression());
 app.use(express.json());
 app.use(passport.initialize());
 
