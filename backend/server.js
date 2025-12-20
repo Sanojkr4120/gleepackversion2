@@ -2,7 +2,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import express from 'express';
 import mongoose from 'mongoose';
-import cors from 'cors';
+// cors removed
 import { createServer } from 'http';
 // Socket.io removed
 import compression from 'compression';
@@ -29,31 +29,6 @@ const httpServer = createServer(app);
 
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
-
-// CORS Configuration - MUST BE FIRST
-const corsOptions = {
-  origin: (origin, callback) => {
-    const allowedOrigins = [
-      process.env.FRONTEND_URL,
-      "https://gleepackv2front.vercel.app"
-    ];
-    
-    // Allow requests with no origin (mobile apps, curl) OR matches allowed list OR any vercel preview
-    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
-      callback(null, true);
-    } else {
-      console.log('Blocked by CORS:', origin);
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "X-Access-Token"]
-};
-
-// Apply CORS before ANYTHING else
-app.use(cors(corsOptions));
-app.options('*', cors(corsOptions)); // Enable pre-flight for all routes
 
 // Security & Performance Middleware
 app.use(helmet());
