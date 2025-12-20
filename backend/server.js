@@ -4,7 +4,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import { createServer } from 'http';
-import { Server } from 'socket.io';
+// Socket.io removed
 import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -27,41 +27,9 @@ const app = express();
 app.set("trust proxy", 1); // Trust first proxy (Vercel Load Balancer)
 const httpServer = createServer(app);
 
-// Dynamic CORS - Allow all Vercel domains
-const isAllowedOrigin = (origin) => {
-  if (!origin) return true; // Allow requests with no origin (mobile apps, Postman)
-
-  const allowedList = [
-    process.env.FRONTEND_URL,
-    "http://localhost:5173"
-  ];
-
-  // Check exact matches
-  if (allowedList.includes(origin)) return true;
-
-  // Allow ALL Vercel preview domains
-  if (origin.endsWith('.vercel.app')) return true;
-
-  return false;
-};
-
-const corsOptions = {
-  origin: (origin, callback) => {
-    if (isAllowedOrigin(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"]
-};
-
-const io = new Server(httpServer, {
-  cors: corsOptions,
-  transports: ['polling'], // Only use polling for Vercel compatibility
-});
+// Socket.io removed for compatibility with Vercel Serverless Functions
+// Vercel apps are stateless/serverless, so persistent socket connections using the default setup do not work.
+// Use a third-party service like Pusher, Ably, or Supabase Realtime for WebSockets on Vercel.
 
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
@@ -69,6 +37,32 @@ import hpp from 'hpp';
 // Security & Performance Middleware
 app.use(helmet());
 app.use(compression()); // Compress all responses
+
+// CORS Configuration
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // Check against allowed domains
+    const allowedOrigins = [
+      process.env.FRONTEND_URL,
+      "http://localhost:5173",
+      "https://gleepackv2front.vercel.app" // Explicitly allow the frontend domain
+    ];
+    
+    // Allow any Vercel preview deployment
+    if (origin.endsWith('.vercel.app') || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      console.log('Blocked by CORS:', origin); // Log blocked origins for debugging
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"]
+};
 
 app.use(cors(corsOptions));
 app.use(express.json());
@@ -103,24 +97,6 @@ app.use('/api/auth', authLimiter);
 
 // Database Connection is handled in api/index.js for Vercel
 // and in the startup block below for local development
-
-// Socket.IO
-io.on("connection", (socket) => {
-  socket.on("updateEmployeeLocation", (data) => {
-    // Broadcast location to all clients (admins/dashboards)
-    io.emit("employeeLocationUpdate", data);
-  });
-
-  socket.on("disconnect", () => {
-    // User disconnected
-  });
-});
-
-// Make io accessible in routes
-app.use((req, res, next) => {
-  req.io = io;
-  next();
-});
 
 import path from 'path';
 import { fileURLToPath } from 'url';
