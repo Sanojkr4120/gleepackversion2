@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useContext, useRef } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
 import {
@@ -27,6 +27,46 @@ const Menu = () => {
     const [categories, setCategories] = useState([]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
+    // Cake Section State
+    const [cakes, setCakes] = useState([]);
+    const [cakesSearch, setCakesSearch] = useState('');
+    const [selectedCakeCategory, setSelectedCakeCategory] = useState('all');
+
+    // Auto Scroll Logic (Interval based - Amazon Style Carousel)
+    const scrollContainerRef = useRef(null);
+    const [isPaused, setIsPaused] = useState(false);
+
+    useEffect(() => {
+        const scrollContainer = scrollContainerRef.current;
+        let scrollInterval;
+
+        const startAutoScroll = () => {
+            scrollInterval = setInterval(() => {
+                if (scrollContainer && !isPaused) {
+                    const cardWidth = scrollContainer.children[0]?.offsetWidth || 300;
+                    const gap = 24; // gap-6 is 1.5rem = 24px
+                    const scrollAmount = cardWidth + gap;
+
+                    const maxScroll = scrollContainer.scrollWidth - scrollContainer.clientWidth;
+
+                    // If near end, scroll back to start
+                    if (scrollContainer.scrollLeft >= maxScroll - 10) {
+                        scrollContainer.scrollTo({ left: 0, behavior: 'smooth' });
+                    } else {
+                        // Scroll to next item
+                        scrollContainer.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+                    }
+                }
+            }, 3000); // 3 seconds interval
+        };
+
+        if (!isPaused) {
+            startAutoScroll();
+        }
+
+        return () => clearInterval(scrollInterval);
+    }, [isPaused, cakes]);
+
     useEffect(() => {
         const fetchMenu = async () => {
             try {
@@ -42,7 +82,18 @@ const Menu = () => {
                 setLoading(false);
             }
         };
+
+        const fetchCakes = async () => {
+            try {
+                const { data } = await api.get('/api/cakes');
+                setCakes(data.filter(c => c.isActive)); // Only show active cakes
+            } catch (error) {
+                console.error("Failed to fetch cakes", error);
+            }
+        };
+
         fetchMenu();
+        fetchCakes();
     }, []);
 
     const addToCart = (item) => {
@@ -103,6 +154,10 @@ const Menu = () => {
         );
     }
 
+    // Interaction Handlers
+    const handleInteractionStart = () => setIsPaused(true);
+    const handleInteractionEnd = () => setIsPaused(false);
+
     return (
         <div className="min-h-screen bg-gray-950 py-8">
             {/* Header Section */}
@@ -122,6 +177,162 @@ const Menu = () => {
                     <p className="text-gray-400 max-w-2xl mx-auto text-lg">
                         Discover premium party supplies, decorations, and celebration kits for every special moment.
                     </p>
+                </motion.div>
+
+                {/* --- CAKE SECTION --- */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mb-16"
+                >
+                    <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
+                        <div>
+                            <h2 className="text-3xl font-bold text-white mb-2">Select Your favorite cake's</h2>
+                            <p className="text-gray-400">Freshly baked, premium cakes for every celebration.</p>
+                        </div>
+
+                        {/* Cake Controls */}
+                        <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+                            {/* Cake Search */}
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                                <input
+                                    type="text"
+                                    placeholder="Search cakes..."
+                                    value={cakesSearch}
+                                    onChange={(e) => setCakesSearch(e.target.value)}
+                                    className="bg-gray-800 border border-gray-700 text-white pl-10 pr-4 py-2 rounded-lg focus:outline-none focus:border-orange-500 w-full sm:w-64"
+                                />
+                            </div>
+
+                            {/* Cake Filters */}
+                            <div className="flex bg-gray-800 p-1 rounded-lg border border-gray-700">
+                                {['all', 'Veg', 'Non-Veg'].map(cat => (
+                                    <button
+                                        key={cat}
+                                        onClick={() => setSelectedCakeCategory(cat)}
+                                        className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${selectedCakeCategory === cat
+                                            ? 'bg-orange-500 text-white shadow-md'
+                                            : 'text-gray-400 hover:text-white'
+                                            }`}
+                                    >
+                                        {cat === 'all' ? 'All' : cat}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Cakes List (Horizontal Scroll) */}
+                    <div
+                        ref={scrollContainerRef}
+                        onMouseEnter={handleInteractionStart}
+                        onMouseLeave={handleInteractionEnd}
+                        onTouchStart={handleInteractionStart}
+                        onTouchEnd={handleInteractionEnd}
+                        onWheel={handleInteractionStart}
+                        onFocus={handleInteractionStart}
+                        onBlur={handleInteractionEnd}
+                        onKeyDown={handleInteractionStart}
+                        className={`flex overflow-x-auto gap-6 pb-4 hide-scrollbar scroll-smooth ${isPaused ? 'snap-x' : ''}`}
+                    >
+                        {cakes.filter(cake => {
+                            const params = cakesSearch.toLowerCase();
+                            const matchesSearch = cake.name.toLowerCase().includes(params) || (cake.description && cake.description.toLowerCase().includes(params));
+                            const matchesCategory = selectedCakeCategory === 'all' || cake.category === selectedCakeCategory;
+                            return matchesSearch && matchesCategory;
+                        }).map((cake, index) => (
+                            <motion.div
+                                key={cake._id}
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                whileInView={{ opacity: 1, scale: 1 }}
+                                viewport={{ once: true }}
+                                transition={{ delay: index * 0.05 }}
+                                className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 hover:border-orange-500/50 transition-all hover:shadow-xl group w-[85%] sm:w-[45%] lg:w-[23%] flex-shrink-0 snap-start"
+                            >
+                                <div className="relative aspect-square overflow-hidden">
+                                    {cake.video ? (
+                                        (cake.video.includes('youtube') || cake.video.includes('youtu.be')) ? (
+                                            <iframe
+                                                src={getEmbedUrl(cake.video)}
+                                                className="absolute top-1/2 left-1/2 w-[178%] h-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                                                title={cake.name}
+                                                frameBorder="0"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowFullScreen
+                                            ></iframe>
+                                        ) : (
+                                            <video
+                                                src={cake.video}
+                                                className="w-full h-full object-cover pointer-events-none"
+                                                autoPlay
+                                                loop
+                                                muted
+                                                playsInline
+                                            />
+                                        )
+                                    ) : (
+                                        <img
+                                            src={cake.image}
+                                            alt={cake.name}
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                        />
+                                    )}
+                                    {/* Veg/Non-Veg Badge */}
+                                    <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2 py-1 rounded shadow-lg flex items-center gap-1">
+                                        <div className={`w-3 h-3 border-2 ${cake.category === 'Veg' ? 'border-green-600' : 'border-red-600'} flex items-center justify-center p-[1px]`}>
+                                            <div className={`w-full h-full rounded-full ${cake.category === 'Veg' ? 'bg-green-600' : 'bg-red-600'}`}></div>
+                                        </div>
+                                        <span className={`text-xs font-bold ${cake.category === 'Veg' ? 'text-green-700' : 'text-red-700'}`}>
+                                            {cake.category}
+                                        </span>
+                                    </div>
+                                    <button
+                                        onClick={() => addToCart(cake)}
+                                        className="absolute bottom-3 right-3 bg-white text-orange-600 p-2.5 rounded-full shadow-lg translate-y-12 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 hover:bg-orange-50"
+                                    >
+                                        <ShoppingCart size={20} />
+                                    </button>
+                                </div>
+                                <div className="p-4">
+                                    <h3 className="text-white font-bold text-lg mb-1 truncate">{cake.name}</h3>
+                                    <div className="flex items-center gap-2 text-gray-400 text-sm mb-3">
+                                        <span>{cake.weight || '500g'}</span>
+                                        <span>•</span>
+                                        <span className="line-clamp-1">{cake.description}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-xl font-bold text-orange-400">₹{cake.price}</span>
+                                        <button
+                                            onClick={() => addToCart(cake)}
+                                            className="text-sm font-medium text-orange-500 hover:text-orange-400 underline decoration-orange-500/30 underline-offset-4"
+                                        >
+                                            Add to Cart
+                                        </button>
+                                    </div>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+
+                    {/* Scroll Hint Animation */}
+                    {cakes.length > 0 && (
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.5 }}
+                            className="flex justify-center items-center mt-6 pointer-events-none"
+                        >
+                            <motion.div
+                                animate={{ x: [0, 10, 0], opacity: [0.5, 1, 0.5] }}
+                                transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                                className="flex items-center gap-2 text-orange-400 text-sm font-medium bg-gray-900/80 px-4 py-1.5 rounded-full border border-gray-800 backdrop-blur-sm"
+                            >
+                                <span>Scroll to see all</span>
+                                <ArrowRight size={14} />
+                            </motion.div>
+                        </motion.div>
+                    )}
                 </motion.div>
 
                 {/* Search and Filter Bar */}
@@ -147,7 +358,7 @@ const Menu = () => {
                     <div className="relative z-30">
                         <button
                             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                            className="flex items-center gap-2 px-6 py-3 rounded-xl font-medium bg-gray-800/80 backdrop-blur-sm text-white hover:bg-gray-700 border border-gray-700 transition-all min-w-[220px] justify-between shadow-lg"
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl font-medium bg-gray-800/80 backdrop-blur-sm text-white hover:bg-gray-700 border border-gray-700 transition-all min-w-[220px] justify-between shadow-lg h-full"
                         >
                             <span className="capitalize">{selectedCategory === 'all' ? 'All Products' : selectedCategory}</span>
                             <ChevronDown size={20} className={`transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`} />
@@ -185,6 +396,18 @@ const Menu = () => {
                             </motion.div>
                         )}
                     </div>
+
+                    {/* Daily Uses Button */}
+                    <Link
+                        to="/daily-uses"
+                        className="group relative bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 transform hover:-translate-y-1 flex items-center gap-2 overflow-hidden whitespace-nowrap"
+                    >
+                        <span className="relative z-10 flex items-center gap-2">
+                            Daily Uses
+                            <Sparkles size={18} className="animate-pulse" />
+                        </span>
+                        <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 skew-x-12"></div>
+                    </Link>
                 </motion.div>
 
                 {/* Results Count */}

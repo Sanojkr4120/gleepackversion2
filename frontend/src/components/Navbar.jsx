@@ -18,8 +18,8 @@ const Navbar = () => {
     <>
       <nav className="bg-gray-800/50 backdrop-blur-md border-b border-gray-700 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <Link to="/" className="text-2xl font-bold text-orange-500 tracking-tighter">
-            GleePack
+          <Link to="/" className="flex items-center">
+            <img src="/gpWebNavLogo.png" alt="GleePack Logo" className="h-8 md:h-12 object-contain" />
           </Link>
 
           <div className="hidden md:flex space-x-8 items-center">

@@ -16,6 +16,8 @@ import menuRoutes from './routes/menuRoutes.js';
 import areaRoutes from './routes/areaRoutes.js';
 import centerRoutes from './routes/centerRoutes.js';
 import pincodeRoutes from './routes/pincodeRoutes.js';
+import dailyUsedItemRoutes from './routes/dailyUsedItemRoutes.js';
+import cakeRoutes from './routes/cakeRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import connectDB from './config/db.js';
 import passport from 'passport';
@@ -135,6 +137,8 @@ app.use('/api/menu', menuRoutes);
 app.use('/api/areas', areaRoutes);
 app.use('/api/centers', centerRoutes);
 app.use('/api/pincodes', pincodeRoutes);
+app.use('/api/daily-used', dailyUsedItemRoutes);
+app.use('/api/cakes', cakeRoutes);
 
 // Serve Frontend in Production
 if (process.env.NODE_ENV === 'production') {

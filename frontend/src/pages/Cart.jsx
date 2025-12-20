@@ -35,7 +35,20 @@ const Cart = () => {
     const navigate = useNavigate();
     const { user } = useContext(AuthContext);
     const { settings } = useContext(SystemContext);
-    const items = state?.items || [];
+    const itemsFromState = state?.items || [];
+    const [items, setItems] = useState(itemsFromState);
+
+    const updateQuantity = (itemId, change) => {
+        setItems(prevItems => prevItems.map(item => {
+            const id = item._id || item.id;
+            if (id === itemId) {
+                const newQty = item.quantity + change;
+                if (newQty < 1) return item;
+                return { ...item, quantity: newQty };
+            }
+            return item;
+        }));
+    };
 
     const [deliveryAreas, setDeliveryAreas] = useState([]);
     const [areaCenter, setAreaCenter] = useState(null);
@@ -710,15 +723,35 @@ const Cart = () => {
                     <h3 className="text-xl font-bold mb-4 border-b border-gray-700 pb-2">Order Summary</h3>
                     <div className="space-y-4">
                         {items.map(item => (
-                            <div key={item._id || item.id} className="flex justify-between items-center">
-                                <div>
-                                    <p className="font-semibold">{item.name}</p>
-                                    <p className="text-sm text-gray-400">x {item.quantity}</p>
+                            <div key={item._id || item.id} className="flex justify-between items-center border-b border-gray-700 pb-4 last:border-0 last:pb-0">
+                                <div className="flex-1">
+                                    <p className="font-semibold text-white">{item.name}</p>
+                                    <div className="flex items-center gap-4 mt-2">
+                                        <div className="flex items-center bg-gray-700 rounded-lg border border-gray-600">
+                                            <button
+                                                type="button"
+                                                onClick={() => updateQuantity(item._id || item.id, -1)}
+                                                className="w-8 h-8 flex items-center justify-center hover:bg-gray-600 text-white transition rounded-l-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                                disabled={item.quantity <= 1}
+                                            >
+                                                -
+                                            </button>
+                                            <span className="w-10 text-center font-bold text-white bg-gray-800/50 py-1">{item.quantity}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => updateQuantity(item._id || item.id, 1)}
+                                                className="w-8 h-8 flex items-center justify-center hover:bg-gray-600 text-white transition rounded-r-lg"
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                        <span className="text-xs text-gray-400">₹{item.price} / unit</span>
+                                    </div>
                                 </div>
-                                <p className="font-bold">₹{item.price * item.quantity}</p>
+                                <p className="font-bold text-xl text-orange-400">₹{item.price * item.quantity}</p>
                             </div>
                         ))}
-                        <div className="flex justify-between items-center text-gray-400">
+                        <div className="flex justify-between items-center text-gray-400 pt-2">
                             <span>Subtotal</span>
                             <span>₹{itemsTotal}</span>
                         </div>

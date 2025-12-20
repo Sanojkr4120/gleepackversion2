@@ -36,27 +36,48 @@ export const calculateDeliveryCharge = async (latitude, longitude) => {
 };
 
 import MenuItem from '../models/MenuItem.js';
+import DailyUsedItem from '../models/DailyUsedItem.js';
+import Cake from '../models/Cake.js';
 
 export const calculateOrderTotal = async (items) => {
     let itemsTotal = 0;
     const formattedItems = [];
 
     for (const item of items) {
-        const menuItem = await MenuItem.findById(item._id || item.id);
-        if (!menuItem) {
+        let foundItem = null;
+        const itemId = item._id || item.id;
+
+        // Search in different collections
+        foundItem = await MenuItem.findById(itemId);
+        
+        if (!foundItem) {
+            foundItem = await DailyUsedItem.findById(itemId);
+        }
+
+        if (!foundItem) {
+            foundItem = await Cake.findById(itemId);
+        }
+
+        if (!foundItem) {
             throw new Error(`Menu item not found: ${item.name}`);
+        }
+
+        // Check availability (isAvailable for MenuItem/DailyUsedItem, isActive for Cake)
+        const isAvailable = foundItem.isAvailable !== undefined ? foundItem.isAvailable : foundItem.isActive;
+        if (isAvailable === false) {
+            throw new Error(`Item currently unavailable: ${foundItem.name}`);
         }
         
         // Use price from DB, not from request
-        const price = menuItem.price;
+        const price = foundItem.price;
         itemsTotal += price * item.quantity;
 
         formattedItems.push({
-            menuItem: menuItem._id,
-            name: menuItem.name,
+            menuItem: foundItem._id,
+            name: foundItem.name,
             quantity: item.quantity,
             price: price,
-            image: menuItem.image
+            image: foundItem.image
         });
     }
 

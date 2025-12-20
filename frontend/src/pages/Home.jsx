@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
+import api from '../utils/api';
+import { FaGooglePlay, FaApple } from 'react-icons/fa';
 import {
     ChevronLeft,
     ChevronRight,
@@ -19,11 +21,13 @@ import {
     Package,
     ArrowRight,
     Quote,
-    Mail,
-    CheckCircle,
     Zap,
     Crown,
-    Percent
+    Percent,
+    Smartphone,
+    Youtube,
+    Play,
+    CheckCircle2
 } from 'lucide-react';
 
 // Hero Slider Data
@@ -224,8 +228,28 @@ const useCounter = (target, duration = 2000) => {
 
 const Home = () => {
     const [currentSlide, setCurrentSlide] = useState(0);
-    const [email, setEmail] = useState('');
-    const [subscribed, setSubscribed] = useState(false);
+    const [appLinks, setAppLinks] = useState({ android: '', ios: '' });
+    const [bookingVideoUrl, setBookingVideoUrl] = useState('');
+    const videoRef = useRef(null);
+    const isVideoInView = useInView(videoRef, { amount: 0.3 }); // Trigger when 30% of video is visible
+
+    useEffect(() => {
+        const fetchSettings = async () => {
+            try {
+                const { data } = await api.get('/api/admin/settings');
+                if (data) {
+                    setAppLinks({
+                        android: data.androidAppLink || '',
+                        ios: data.iosAppLink || ''
+                    });
+                    setBookingVideoUrl(data.bookingVideoUrl || '');
+                }
+            } catch (error) {
+                console.error("Failed to fetch app links");
+            }
+        };
+        fetchSettings();
+    }, []);
 
     // Auto-slide
     useEffect(() => {
@@ -238,14 +262,15 @@ const Home = () => {
     const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % sliderImages.length);
     const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + sliderImages.length) % sliderImages.length);
 
-    const handleSubscribe = (e) => {
-        e.preventDefault();
-        if (email) {
-            setSubscribed(true);
-            setEmail('');
-            setTimeout(() => setSubscribed(false), 3000);
+    // Auto-pause video when scrolled out of view
+    useEffect(() => {
+        if (!isVideoInView && videoRef.current) {
+            const iframe = videoRef.current.querySelector('iframe');
+            if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+            }
         }
-    };
+    }, [isVideoInView]);
 
     return (
         <div className="flex flex-col min-h-screen bg-gray-950 overflow-x-hidden">
@@ -339,6 +364,16 @@ const Home = () => {
                                 >
                                     View All Products
                                 </Link>
+                                <Link
+                                    to="/daily-uses"
+                                    className="group relative bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-bold py-4 px-8 rounded-full text-lg transition-all shadow-2xl shadow-emerald-500/30 hover:shadow-emerald-500/50 transform hover:-translate-y-1 flex items-center gap-2 overflow-hidden"
+                                >
+                                    <span className="relative z-10 flex items-center gap-2">
+                                        Daily Uses
+                                        <Sparkles size={20} className="animate-pulse" />
+                                    </span>
+                                    <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 skew-x-12"></div>
+                                </Link>
                             </motion.div>
 
                             {/* Trust Badges */}
@@ -374,7 +409,7 @@ const Home = () => {
                 </button>
 
                 {/* Slide Indicators */}
-                <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-2 z-20">
+                <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 hidden md:flex gap-2 z-20">
                     {sliderImages.map((_, index) => (
                         <button
                             key={index}
@@ -509,6 +544,96 @@ const Home = () => {
                 </div>
             </section>
 
+            {/* Section: Watch the Booking Steps */}
+            {bookingVideoUrl && (
+                <section className="py-16 lg:py-24 bg-gray-950 relative overflow-hidden">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-red-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+
+                    <div className="container mx-auto relative z-10">
+                        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-24">
+
+                            {/* Left Side: Steps Content */}
+                            <motion.div
+                                initial={{ opacity: 0, x: -50 }}
+                                whileInView={{ opacity: 1, x: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8 }}
+                                className="flex-1 px-6 lg:px-0 lg:pl-12"
+                            >
+                                <div className="inline-flex items-center gap-2 bg-red-500/10 text-red-500 px-4 py-2 rounded-lg text-sm font-bold mb-6 lg:mb-8 border border-red-500/20">
+                                    <Youtube size={18} />
+                                    <span>Video Guide</span>
+                                </div>
+
+                                <h2 className="text-3xl lg:text-6xl font-bold text-white mb-6 lg:mb-8 leading-tight">
+                                    Watch the <span className="bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent">Booking Steps</span>
+                                </h2>
+
+                                <p className="text-gray-400 text-lg mb-8 lg:mb-10 leading-relaxed">
+                                    Not sure how to place your order? Watch our short step-by-step guide to learn how to choose your favorite items and get them delivered to your doorstep.
+                                </p>
+
+                                <div className="space-y-5 lg:space-y-6">
+                                    {[
+                                        { step: "01", text: "Browse our extensive collection of party supplies" },
+                                        { step: "02", text: "Add items to your cart and proceed to checkout" },
+                                        { step: "03", text: "Provide your delivery details and choose payment method" },
+                                        { step: "04", text: "Receive real-time tracking and get your joy delivered" }
+                                    ].map((item, idx) => (
+                                        <motion.div
+                                            key={idx}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            whileInView={{ opacity: 1, y: 0 }}
+                                            viewport={{ once: true }}
+                                            transition={{ delay: 0.1 * idx }}
+                                            className="flex items-center gap-4 group"
+                                        >
+                                            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-900 border border-gray-800 flex items-center justify-center text-red-500 font-bold group-hover:bg-red-500 group-hover:text-white transition-all duration-300">
+                                                {item.step}
+                                            </div>
+                                            <p className="text-gray-300 font-medium group-hover:text-white transition-colors">{item.text}</p>
+                                        </motion.div>
+                                    ))}
+                                </div>
+                            </motion.div>
+
+                            {/* Right Side: Video Player - Full depth on mobile */}
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95 }}
+                                whileInView={{ opacity: 1, scale: 1 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8 }}
+                                className="flex-1 w-full px-0 lg:px-0 lg:pr-12"
+                            >
+                                <div className="relative group">
+                                    {/* Video Frame Aesthetic - Subtle on mobile, rich on desktop */}
+                                    <div className="absolute -inset-2 lg:-inset-4 bg-gradient-to-tr from-red-600 to-orange-600 rounded-none lg:rounded-3xl opacity-20 blur-xl lg:blur-2xl group-hover:opacity-30 transition-opacity"></div>
+
+                                    <div className="relative aspect-video lg:rounded-2xl overflow-hidden border-y lg:border border-gray-800 shadow-2xl bg-gray-900" ref={videoRef}>
+                                        <iframe
+                                            src={`https://www.youtube.com/embed/${((url) => {
+                                                const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+                                                const match = url?.match(regExp);
+                                                return (match && match[2].length === 11) ? match[2] : null;
+                                            })(bookingVideoUrl)}?enablejsapi=1`}
+                                            title="YouTube video player"
+                                            frameBorder="0"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                            allowFullScreen
+                                            className="w-full h-full"
+                                        ></iframe>
+                                    </div>
+
+                                    {/* Decorative Elements - Hidden on mobile for cleaner edge-to-edge look */}
+                                    <div className="hidden lg:block absolute -top-6 -right-6 w-24 h-24 bg-red-600/10 rounded-full blur-2xl"></div>
+                                    <div className="hidden lg:block absolute -bottom-6 -left-6 w-32 h-32 bg-orange-600/10 rounded-full blur-2xl"></div>
+                                </div>
+                            </motion.div>
+                        </div>
+                    </div>
+                </section>
+            )}
+
             {/* Section 6: Testimonials */}
             <section className="py-20 bg-gray-900">
                 <div className="container mx-auto px-6">
@@ -587,60 +712,132 @@ const Home = () => {
                 </div>
             </section>
 
-            {/* Section 8: Newsletter */}
-            <section className="py-20 bg-gray-950 relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] from-orange-900/20 via-transparent to-transparent pointer-events-none"></div>
+            {/* Section 8: Get the App (Exact UI Match) */}
+            <section className="py-24 bg-gray-950 relative overflow-hidden">
+                {/* Background ambient glow matching the image's dark vibe */}
+                <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[600px] h-[600px] bg-[#ff8c37]/5 rounded-full blur-[120px] pointer-events-none"></div>
 
-                <div className="container mx-auto px-6 relative z-10">
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        className="max-w-3xl mx-auto text-center"
-                    >
-                        <div className="inline-flex items-center gap-2 bg-orange-500/20 text-orange-400 px-4 py-2 rounded-full text-sm font-medium mb-6">
-                            <Mail size={16} />
-                            Newsletter
-                        </div>
-                        <h2 className="text-3xl lg:text-4xl font-bold text-white mb-4">
-                            Stay Updated with Latest Offers
-                        </h2>
-                        <p className="text-gray-400 mb-8 text-lg">
-                            Subscribe to our newsletter and get exclusive discounts, new product alerts, and celebration tips delivered to your inbox.
-                        </p>
+                <div className="container mx-auto px-6 lg:px-12 relative z-10">
+                    <div className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-24">
 
-                        <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mx-auto px-2 sm:px-0">
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Enter your email address"
-                                className="flex-1 bg-gray-800/50 border border-gray-700 text-white px-6 py-4 rounded-full focus:outline-none focus:border-orange-500 transition placeholder-gray-500"
-                                required
-                            />
-                            <button
-                                type="submit"
-                                disabled={subscribed}
-                                className={`px-8 py-4 rounded-full font-bold transition-all flex items-center justify-center gap-2 ${subscribed
-                                    ? 'bg-green-500 text-white'
-                                    : 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 hover:scale-105'
-                                    }`}
-                            >
-                                {subscribed ? (
-                                    <>
-                                        <CheckCircle size={20} />
-                                        Subscribed!
-                                    </>
-                                ) : (
-                                    'Subscribe'
-                                )}
-                            </button>
-                        </form>
+                        {/* Left Content Side */}
+                        <motion.div
+                            initial={{ opacity: 0, x: -30 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.8 }}
+                            className="flex-1 text-left"
+                        >
+                            <div className="inline-flex items-center gap-2 bg-[#ff8c37]/10 text-[#ff8c37] px-4 py-2 rounded-lg text-sm font-bold mb-8 border border-[#ff8c37]/20">
+                                <Smartphone size={18} />
+                                <span>Mobile App</span>
+                            </div>
 
-                        <p className="text-gray-500 text-sm mt-4">
-                            🔒 We respect your privacy. Unsubscribe anytime.
-                        </p>
-                    </motion.div>
+                            <h2 className="text-5xl lg:text-7xl font-bold text-white mb-8 leading-[1.1]">
+                                Get the Full <span className="text-[#ff8c37]">GleePack</span><br />
+                                Experience
+                            </h2>
+
+                            <p className="text-gray-400 text-lg lg:text-xl mb-12 leading-relaxed max-w-xl">
+                                Download our mobile app for exclusive deals, faster checkout, and real-time order tracking. Experience the joy of celebration planning right at your fingertips.
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-5 mb-12">
+                                {/* Android Button */}
+                                <a
+                                    href={appLinks.android || "#"}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-4 bg-[#1a1c21] hover:bg-[#25282f] border border-[#2d3139] text-white px-7 py-3 rounded-xl transition-all hover:scale-[1.03] shadow-lg group min-w-[200px]"
+                                >
+                                    <FaGooglePlay size={24} className="text-[#3ecc80] group-hover:scale-110 transition-transform" />
+                                    <div className="text-left">
+                                        <div className="text-[10px] text-gray-400 uppercase leading-none font-bold tracking-wider mb-1">Get it on</div>
+                                        <div className="text-xl font-bold leading-none">Google Play</div>
+                                    </div>
+                                </a>
+
+                                {/* iOS Button */}
+                                <a
+                                    href={appLinks.ios || "#"}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-4 bg-[#1a1c21] hover:bg-[#25282f] border border-[#2d3139] text-white px-7 py-3 rounded-xl transition-all hover:scale-[1.03] shadow-lg group min-w-[200px]"
+                                >
+                                    <FaApple size={28} className="text-white group-hover:scale-110 transition-transform" />
+                                    <div className="text-left">
+                                        <div className="text-[10px] text-gray-400 uppercase leading-none font-bold tracking-wider mb-1">Download on the</div>
+                                        <div className="text-xl font-bold leading-none">App Store</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-8 text-sm font-medium">
+                                <div className="flex items-center gap-2.5 text-gray-400">
+                                    <span className="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+                                    Fast Delivery
+                                </div>
+                                <div className="flex items-center gap-2.5 text-gray-400">
+                                    <span className="w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]"></span>
+                                    Secure Payment
+                                </div>
+                                <div className="flex items-center gap-2.5 text-gray-400">
+                                    <span className="w-2 h-2 bg-purple-500 rounded-full shadow-[0_0_8px_rgba(168,85,247,0.5)]"></span>
+                                    24/7 Support
+                                </div>
+                            </div>
+                        </motion.div>
+
+                        {/* Right Mockup Side - Precise Match to Image */}
+                        {/* <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 30 }}
+                            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 1 }}
+                            className="flex-1 flex justify-center lg:justify-end"
+                        >
+                            <div className="relative w-[320px] h-[640px] bg-[#1a202e] rounded-[3.5rem] border-[12px] border-[#2d364f] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.6)] overflow-hidden">
+                                
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-[#2d364f] rounded-b-2xl z-20"></div>
+
+                                <div className="h-full w-full flex flex-col p-5 pt-10">
+                                    
+                                    <div className="w-full h-36 bg-[#ff8c37] rounded-2xl mb-5 shadow-lg relative overflow-hidden">
+                                        <div className="absolute top-4 left-4 w-12 h-1.5 bg-white/20 rounded-full"></div>
+                                        <div className="absolute top-10 left-4 w-24 h-4 bg-white/30 rounded-full"></div>
+                                    </div>
+
+                                   
+                                    <div className="grid grid-cols-3 gap-3 mb-5">
+                                        <div className="aspect-square bg-[#2d364f]/50 rounded-xl"></div>
+                                        <div className="aspect-square bg-[#2d364f]/50 rounded-xl"></div>
+                                        <div className="aspect-square bg-[#2d364f]/50 rounded-xl"></div>
+                                    </div>
+
+                                    
+                                    <div className="flex gap-4 mb-5">
+                                        <div className="w-full h-40 bg-[#2d364f]/50 rounded-2xl"></div>
+                                        <div className="w-20 h-40 bg-[#2d364f]/50 rounded-2xl"></div>
+                                    </div>
+
+                                    <div className="w-full h-24 bg-[#2d364f]/50 rounded-2xl mb-5"></div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="h-24 bg-[#2d364f]/50 rounded-2xl"></div>
+                                        <div className="h-24 bg-[#2d364f]/50 rounded-2xl"></div>
+                                    </div>
+
+                                    
+                                    <div className="mt-auto flex justify-between px-4 pb-4">
+                                        <div className="w-6 h-6 bg-[#ff8c37] rounded-full shadow-[0_0_10px_rgba(255,140,55,0.4)]"></div>
+                                        <div className="w-6 h-6 bg-[#2d364f] rounded-full"></div>
+                                        <div className="w-6 h-6 bg-[#2d364f] rounded-full"></div>
+                                        <div className="w-6 h-6 bg-[#2d364f] rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div> */}
+                    </div>
                 </div>
             </section>
 

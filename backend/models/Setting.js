@@ -9,6 +9,9 @@ const settingSchema = new mongoose.Schema({
     openingTime: { type: String, default: '09:00' },
     closingTime: { type: String, default: '21:00' },
     whatsappNumber: { type: String, default: '' },
+    bookingVideoUrl: { type: String, default: '' },
+    androidAppLink: { type: String, default: '' },
+    iosAppLink: { type: String, default: '' },
     deliveryCharges: {
         type: [
             {

@@ -69,7 +69,7 @@ const getSettings = asyncHandler(async (req, res) => {
 // @route   PUT /api/admin/settings
 // @access  Private/Admin
 const updateSettings = asyncHandler(async (req, res) => {
-    const { isOrderingDisabled, occasionName, occasionMessage, startDate, endDate, deliveryCharges, deliveryTimes, openingTime, closingTime } = req.body;
+    const { isOrderingDisabled, occasionName, occasionMessage, startDate, endDate, deliveryCharges, deliveryTimes, openingTime, closingTime, bookingVideoUrl } = req.body;
     
     let settings = await Setting.findOne();
     if (!settings) {
@@ -85,6 +85,15 @@ const updateSettings = asyncHandler(async (req, res) => {
     settings.closingTime = closingTime !== undefined ? closingTime : settings.closingTime;
     if (req.body.whatsappNumber !== undefined) {
         settings.whatsappNumber = req.body.whatsappNumber;
+    }
+    if (req.body.bookingVideoUrl !== undefined) {
+        settings.bookingVideoUrl = req.body.bookingVideoUrl;
+    }
+    if (req.body.androidAppLink !== undefined) {
+        settings.androidAppLink = req.body.androidAppLink;
+    }
+    if (req.body.iosAppLink !== undefined) {
+        settings.iosAppLink = req.body.iosAppLink;
     }
     if (deliveryCharges) {
         settings.deliveryCharges = deliveryCharges;
