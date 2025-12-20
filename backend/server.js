@@ -35,7 +35,6 @@ const corsOptions = {
   origin: (origin, callback) => {
     const allowedOrigins = [
       process.env.FRONTEND_URL,
-      "http://localhost:5173",
       "https://gleepackv2front.vercel.app"
     ];
     
